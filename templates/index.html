@@ -1,0 +1,1334 @@
+// --
+// Copyright 2025 Google LLC
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+// created by cdamien
+// --
+
+
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Pad - Full Screen</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #1a1a1a;
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        .game-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        canvas {
+            position: absolute;
+            display: block;
+        }
+        #backgroundCanvas {
+            background-color: #000;
+            z-index: 1;
+        }
+        #logoCanvas {
+            z-index: 2;
+             background-color: transparent;
+        }
+        #gameCanvas {
+            background-color: transparent;
+            border-radius: 15px;
+            z-index: 4;
+            border: 5px solid transparent;
+            border-image: linear-gradient(45deg, #fee2bb, #f6bcca, #bde6e7, #d9ebc1) 1;
+        }
+        h1 {
+            display: none; /* Hidden for full-screen experience */
+        }
+        .splash-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #fee2bb, #f6bcca, #bde6e7, #d9ebc1);
+            background-size: 200% 200%;
+            animation: wave 10s ease infinite;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            z-index: 10;
+        }
+        @keyframes wave {
+            0%{background-position:0% 50%}
+            50%{background-position:100% 50%}
+            100%{background-position:0% 50%}
+        }
+        .splash-screen h1 {
+            display: block;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 15vw;
+            color: #4a4a4a;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+        .splash-screen h2 {
+            font-size: 5vw;
+            margin: 0;
+            color: #4a4a4a;
+            font-family: 'Orbitron', sans-serif;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        .splash-screen p {
+            font-size: 2vw;
+            margin: 20px 0;
+            color: #555;
+            font-weight: bold;
+        }
+        .splash-screen .footer-text {
+            position: absolute;
+            bottom: 30px;
+            font-size: 1.2vw;
+            color: #4a4a4a;
+        }
+        .splash-screen .button {
+            padding: 1.5vw 3vw;
+            font-size: 2vw;
+            font-family: 'Orbitron', sans-serif;
+            background: rgba(255, 255, 255, 0.4);
+            border: 2px solid #fff;
+            color: #4a4a4a;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+            font-weight: bold;
+        }
+        .splash-screen .button:hover, .splash-screen .button.selected {
+            background: #fff;
+            color: #333;
+            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+        }
+
+        #rulesScreen {
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+
+        .api-key-input{
+              border-radius: 25px; 
+              padding: 10px 15px; 
+              border: 1px solid #ccc; 
+              font-size: 16px; 
+              width: 300px; 
+              box-sizing: border-box;
+        }
+
+        .rules-container {
+            background: rgba(255, 255, 255, 0.3);
+            padding: 3vw;
+            border-radius: 15px;
+            width: 70%;
+            max-width: 900px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .rule-panel {
+            color: #4a4a4a;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+        .rule-panel.active {
+            display: flex;
+        }
+        .rule-panel h3 {
+            font-size: 3vw;
+            margin-bottom: 1vw;
+        }
+         .rule-panel p {
+            font-size: 1.5vw;
+        }
+        .rule-panel img {
+            margin-top: 1vw;
+            border-radius: 10px;
+        }
+
+        .rules-nav {
+            margin-top: 2vw;
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        #countdown {
+            position: absolute;
+            font-size: 20vh;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 20px #00ffff, 0 0 30px #00ffff, 0 0 40px #fff;
+            animation: pulse 1.5s infinite;
+            z-index: 5;
+            pointer-events: none; /* Make sure it doesn't block gestures */
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        #video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100px;
+            height: 75px;
+            transform: scaleX(-1); /* Mirror video */
+            visibility: hidden;
+        }
+        #cursor {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            background-color: #00ffff;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 0 12px #00ffff, 0 0 24px #00ffff;
+            pointer-events: none;
+            z-index: 12;
+            display: none; /* Hidden by default */
+            transform: translate(-50%, -50%); /* Center the cursor on the landmark */
+        }
+        .static-logo {
+            position: relative;
+            bottom: -400px;
+            left: -600px;
+            width: 150px;
+            z-index: 2;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div id="cursor"></div>
+        <canvas id="backgroundCanvas"></canvas>
+        <img src="/static/sticker_shiny.png" alt="Static Logo" class="static-logo">
+        <canvas id="logoCanvas"></canvas>
+        <canvas id="gameCanvas"></canvas>
+        <div id="countdown"></div>
+
+        <div id="titleScreen" class="splash-screen">
+            <h1>Neon Pad</h1>
+            <button id="startBtn" class="button">Start Game</button>
+            <p>Point at the button and pinch to start.</p>
+            <p class="footer-text">Web AI Summit 2025 - cdamien</p>
+            <img src="/static/sticker_shiny.png" alt="Static Logo">
+        </div>
+
+        <div id="menuScreen" class="splash-screen" style="display: none;">
+            <h2>Game Mode</h2>
+            <p>Point at an option and pinch your fingers to select.</p>
+            <div>
+                <button id="onePlayerBtn" class="button">1 Player vs AI</button>
+                <button id="twoPlayerBtn" class="button">2 Players</button>
+            </div>
+        </div>
+
+        <div id="rulesScreen" class="splash-screen" style="display: none;">
+            <div class="rules-container">
+                <div id="panel1" class="rule-panel active">
+                    <h3>Scoring Rules</h3>
+                    <p>Score <strong>2 points</strong> for getting the ball past your opponent.</p>
+                    <p>Score <strong>1 point</strong> by hitting a letter of the 'WebAI' serpent.</p>
+                    <p>First to 10 points wins!</p>
+                </div>
+                <div id="panel2" class="rule-panel">
+                    <h3>Paddle Movement</h3>
+                    <p>Control your paddle by moving your hand up and down.</p>
+                    <p>The game uses your webcam to track your hand position.</p>
+                    <img src="/static/paddle-move.png" alt="Hand Movement" width="400px">
+                </div>
+                <div id="panel3" class="rule-panel">
+                    <h3>Multiball Power-Up</h3>
+                    <p>If you're losing, you get a special power-up!</p>
+                    <p>Make a <strong>closed fist</strong> gesture to release two extra balls and turn the tide!</p>
+                    <img src="/static/fist-move.png" alt="Multiball Gesture" width="400px">
+                </div>
+                <div id="panel4" class="rule-panel">
+                    <h3>Pinch & Throw</h3>
+                    <p>Catch the ball by <strong>pinching</strong> your thumb and index finger when it's near your paddle.</p>
+                    <p>Release the pinch to throw the ball at high speed!</p>
+                     <img src="/static/pinch-move.png" alt="Pinch Gesture" width="400px">
+                </div>
+                 <div id="panel5" class="rule-panel">
+                    <h3>Gemini API Key</h3>
+                    <p><strong>Optional:</strong> Add your Gemini API key from Google's AI Studio <a href="https://aistudio.google.com">https://aistudio.google.com</a></p>
+                    <p><input type="text" id="api-key" name+"api-key"  placeholder="Enter your API key" class="api-key-input"></p>
+                </div>
+                 <div class="rules-nav">
+                    <button id="prevBtn" class="button">Previous</button>
+                    <button id="nextBtn" class="button">Next</button>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="gameOverScreen" class="splash-screen" style="display: none;">
+            <h2 id="winner-text"></h2>
+            <p id="final-score"></p>
+           
+             <p>Get more info from this medium article & the source code from <strong>github</strong></p>
+             <img src="/static/qr-code.png" alt="QR code">
+             <h3>Pinch to restart</h3>    
+            <button id="playAgainBtn" class="button">Play Again</button>
+        </div>
+    </div>
+    
+    <video id="video" autoplay playsinline></video>
+    
+    <audio id="startScreenMusic" onloadeddata="this.volume=0.5" src="/static/audio/loop-startscreen.ogg" loop></audio>
+    <audio id="gameMusic" onloadeddata="this.volume=0.5" src="/static/audio/loop-level.ogg" loop></audio>
+    <audio id="victoryMusic" onloadeddata="this.volume=0.5" src="/static/audio/loop-victory.ogg" loop></audio>
+    <audio id="paddleBounceSound" src="/static/audio/bounce1.ogg"></audio>
+    <audio id="flipperBoxSound" src="/static/audio/flipperbox.ogg"></audio>
+    <audio id="serpentHitSound" src="/static/audio/snakeye.ogg"></audio>
+    <audio id="scoreSound" src="/static/audio/scored.ogg"></audio>
+
+    <script type="module">
+        import { GestureRecognizer, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.js";
+
+        // --- Global Elements & State ---
+        const gameCanvas = document.getElementById('gameCanvas');
+        const gameCtx = gameCanvas.getContext('2d');
+        const backgroundCanvas = document.getElementById('backgroundCanvas');
+        const backgroundCtx = backgroundCanvas.getContext('2d');
+        const logoCanvas = document.getElementById('logoCanvas');
+        const logoCtx = logoCanvas.getContext('2d');
+
+        const countdownElement = document.getElementById('countdown');
+        const video = document.getElementById('video');
+        const titleScreen = document.getElementById('titleScreen');
+        const menuScreen = document.getElementById('menuScreen');
+        const rulesScreen = document.getElementById('rulesScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const startBtn = document.getElementById('startBtn');
+        const onePlayerBtn = document.getElementById('onePlayerBtn');
+        const twoPlayerBtn = document.getElementById('twoPlayerBtn');
+        const playAgainBtn = document.getElementById('playAgainBtn');
+        const winnerText = document.getElementById('winner-text');
+        const finalScore = document.getElementById('final-score');
+        const cursor = document.getElementById('cursor');
+
+        // Rules Screen elements
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const rulePanels = document.querySelectorAll('.rule-panel');
+        let currentPanel = 0;
+
+        // --- Audio Elements ---
+        const startScreenMusic = document.getElementById('startScreenMusic');
+        const gameMusic = document.getElementById('gameMusic');
+        const victoryMusic = document.getElementById('victoryMusic');
+        const paddleBounceSound = document.getElementById('paddleBounceSound');
+        const flipperBoxSound = document.getElementById('flipperBoxSound');
+        const serpentHitSound = document.getElementById('serpentHitSound');
+        const scoreSound = document.getElementById('scoreSound');
+
+        let gameState = 'title';
+        let gameMode = '1P';
+        let gestureRecognizer;
+        let videoReady = false;
+        let lastHandX = [0, 0];
+        let previousHandX = [null, null];
+        let isPinching = [false, false];
+        let wasPinching = [false, false];
+        let lastGesture = [null, null];
+        let audioUnlocked = false;
+        let handTrackingActive = true;
+
+        // --- Audio Control ---
+        function stopAllMusic() {
+            startScreenMusic.pause();
+            startScreenMusic.currentTime = 0;
+            gameMusic.pause();
+            gameMusic.currentTime = 0;
+            victoryMusic.pause();
+            victoryMusic.currentTime = 0;
+        }
+
+        function playSound(sound) {
+            if (sound && sound.src && sound.src !== window.location.href) {
+                sound.currentTime = 0;
+                sound.play().catch(e => console.error("Error playing sound:", e));
+            }
+        }
+
+        // --- Game Objects & Scalable Constants ---
+        let baseWidth = 1920;
+        let baseHeight = 1080;
+        let scaleFactor = 1;
+
+        let PADDLE_WIDTH, PADDLE_HEIGHT, BALL_SIZE, PADDLE_SPEED, INITIAL_BALL_SPEED, WINNING_SCORE;
+        let SERPENT_FONT_SIZE, SERPENT_LETTER_SPACING, SERPENT_SPEED;
+        const PINCH_THRESHOLD = 0.05;
+        
+        const PADDLE_1_COLOR = '#176ced';
+        const PADDLE_2_COLOR = '#d9432f';
+        const BALL_COLOR = '#ff8c00';
+        const SCORE_COLOR = '#FFFFFF';
+        const BLOCK_COLOR = '#00ffff';
+        const SERPENT_COLOR = '#405750';
+        const SERPENT_2_COLOR = '#ff8c00';
+
+        let player1 = {};
+        let player2 = {};
+        let balls = [];
+        let powerdownBlocks = [];
+        let flipperBlocks = [];
+        let miniPaddle = {};
+        let serpentSegments = [];
+        let serpentHistory = [];
+        let serpent2Segments = [];
+        let serpent2History = [];
+        let serpentComment = "";
+        let serpentCommentTimer = 0;
+        let lastCommentTime = 0;
+        let lastPlayerHit = 0;
+        let logoImg = new Image();
+        logoImg.src = '/static/background-logo.png'; //background image in game
+        let scoreAnimations = [];
+        let particles = [];
+
+        
+        // --- Background Variables ---
+        let gradientOffset = 0;
+        let mountains = [];
+        let landscapeOffset = 0;
+        const landscapeSpeed = 0.5;
+
+        // --- Gemini API Integration ---
+        async function getSerpentCommentary(promptText) {
+            
+            const apiKey = ""; //--set your API Key here to make it permanent: https://aistudio.google.com here
+            if (document.getElementById('api-key').length > 0){
+                apiKey = document.getElementById('api-key') 
+            }
+             
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const systemPrompt = "You are a witty, sarcastic sports commentator for a game of Paddle. Keep comments very short (3-5 words max). Comment on the event described.";
+            const payload = { contents: [{ parts: [{ text: promptText }] }], systemInstruction: { parts: [{ text: systemPrompt }] } };
+            try {
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    serpentComment = candidate.content.parts[0].text.trim();
+                    serpentCommentTimer = 180;
+                }
+            } catch (error) { console.error("Error fetching commentary:", error); }
+        }
+
+        // --- Particle System ---
+        function createExplosion(x, y, count, color, speed) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x, y,
+                    dx: (Math.random() - 0.5) * speed,
+                    dy: (Math.random() - 0.5) * speed,
+                    life: 30, // 0.5 second life
+                    color,
+                    size: Math.random() * 3 + 1
+                });
+            }
+        }
+
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.dx;
+                p.y += p.dy;
+                p.life--;
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+        
+        function drawParticles() {
+            for (const p of particles) {
+                gameCtx.save();
+                gameCtx.fillStyle = p.color;
+                gameCtx.globalAlpha = p.life / 30;
+                gameCtx.beginPath();
+                gameCtx.arc(p.x, p.y, p.size * scaleFactor, 0, Math.PI * 2);
+                gameCtx.fill();
+                gameCtx.restore();
+            }
+        }
+
+        // --- Game Setup & Scaling ---
+        function setScalableConstants() {
+            scaleFactor = gameCanvas.width / baseWidth;
+            PADDLE_WIDTH = 15 * scaleFactor;
+            PADDLE_HEIGHT = 150 * scaleFactor;
+            BALL_SIZE = 15 * scaleFactor;
+            PADDLE_SPEED = 10 * scaleFactor;
+            INITIAL_BALL_SPEED = 7 * scaleFactor;
+            WINNING_SCORE = 10;
+            SERPENT_FONT_SIZE = 60 * scaleFactor;
+            SERPENT_LETTER_SPACING = 50 * scaleFactor;
+            SERPENT_SPEED = 4 * scaleFactor;
+        }
+
+        function initSerpent() {
+            serpentSegments = [];
+            serpentHistory = [];
+            const text = "#WebAI";
+            const startX = gameCanvas.width / 2;
+            const startY = -SERPENT_FONT_SIZE;
+            for (let i = 0; i < text.length; i++) {
+                serpentSegments.push({ char: text[i], x: startX, y: startY, w: SERPENT_FONT_SIZE, h: SERPENT_FONT_SIZE });
+            }
+        }
+
+        function initSerpent2() {
+            serpent2Segments = [];
+            serpent2History = [];
+            const text = "Neon Pad";
+            const startX = gameCanvas.width / 2;
+            const startY = -SERPENT_FONT_SIZE;
+            for (let i = 0; i < text.length; i++) {
+                serpent2Segments.push({ char: text[i], x: startX, y: startY, w: SERPENT_FONT_SIZE * 0.8, h: SERPENT_FONT_SIZE * 0.8 });
+            }
+        }
+        
+        function initFlipperBlocks() {
+            flipperBlocks = [];
+            const numBlocks = 6;
+            const blockSize = 60 * scaleFactor;
+            const centralArea = {
+                x: gameCanvas.width * 0.25,
+                y: gameCanvas.height * 0.1,
+                w: gameCanvas.width * 0.5,
+                h: gameCanvas.height * 0.8
+            };
+
+            for (let i = 0; i < numBlocks; i++) {
+                let overlapping = true;
+                let x, y;
+                let attempts = 0;
+                while (overlapping && attempts < 50) {
+                    x = Math.random() * centralArea.w + centralArea.x;
+                    y = Math.random() * centralArea.h + centralArea.y;
+                    overlapping = false;
+                    for (const block of flipperBlocks) {
+                        const dist = Math.sqrt((x - block.x)**2 + (y - block.y)**2);
+                        if (dist < blockSize * 1.5) { // Ensure some spacing
+                            overlapping = true;
+                            break;
+                        }
+                    }
+                    attempts++;
+                }
+                if (!overlapping) {
+                    flipperBlocks.push({ x, y, width: blockSize, height: blockSize, hitTimer: 0 });
+                }
+            }
+        }
+
+        function resetGameObjects() {
+             player1 = { x: PADDLE_WIDTH * 2, y: (gameCanvas.height - PADDLE_HEIGHT) / 2, score: 0, isHoldingBall: false, canUseMultiball: true, dy: 0 };
+             player2 = { x: gameCanvas.width - PADDLE_WIDTH * 3, y: (gameCanvas.height - PADDLE_HEIGHT) / 2, score: 0, isHoldingBall: false, canUseMultiball: true, dy: 0 };
+             resetAllBalls();
+             initMiniPaddle();
+             initSerpent();
+             initSerpent2();
+             initFlipperBlocks();
+        }
+        
+        function initMiniPaddle() {
+            const w = gameCanvas.width * 0.5; const h = gameCanvas.height * 0.5;
+            const x = gameCanvas.width * 0.25; const y = gameCanvas.height * 0.25;
+            miniPaddle = {
+                x, y, w, h, p1: { x: x + 10, y: y + h/2 - h*0.15, w: 10, h: h*0.3 },
+                p2: { x: x + w - 20, y: y + h/2 - h*0.15, w: 10, h: h*0.3 },
+                ball: { x: x + w/2, y: y + h/2, r: 8, dx: 4, dy: 4 }
+            }
+        }
+
+        function generateLandscape() {
+            mountains = []; let currentX = -100;
+            while(currentX < backgroundCanvas.width * 2) {
+                let peakHeight = Math.random() * (backgroundCanvas.height / 2) + backgroundCanvas.height / 3;
+                let peakWidth = Math.random() * 400 + 200;
+                mountains.push({ x: currentX, y: backgroundCanvas.height, peakY: backgroundCanvas.height - peakHeight, width: peakWidth });
+                currentX += peakWidth * 0.7;
+            }
+        }
+
+        function resizeCanvas() {
+            const aspectRatio = baseWidth / baseHeight;
+            let newWidth = window.innerWidth; let newHeight = window.innerHeight;
+            const windowAspectRatio = newWidth / newHeight;
+            if (windowAspectRatio > aspectRatio) { newWidth = newHeight * aspectRatio; } else { newHeight = newWidth / aspectRatio; }
+            const canvasWidth = Math.min(newWidth, baseWidth);
+            const canvasHeight = Math.min(newHeight, baseHeight);
+            gameCanvas.width = backgroundCanvas.width = logoCanvas.width = canvasWidth;
+            gameCanvas.height = backgroundCanvas.height = logoCanvas.height = canvasHeight;
+            setScalableConstants();
+            resetGameObjects();
+            generateLandscape();
+            render();
+        }
+
+        // --- Drawing Functions ---
+        function drawBackground() {
+            backgroundCtx.clearRect(0, 0, backgroundCanvas.width, backgroundCanvas.height);
+            
+            const animProgress = (gradientOffset * 2) % 2;
+            const pos = animProgress > 1 ? 2 - animProgress : animProgress;
+            const gradientWidth = backgroundCanvas.width * 2;
+            const startX = -(gradientWidth - backgroundCanvas.width) * pos;
+
+            const gradient = backgroundCtx.createLinearGradient(startX, 0, startX + gradientWidth, backgroundCanvas.height);
+            gradient.addColorStop(0, '#fee2bb'); gradient.addColorStop(0.33, '#f6bcca');
+            gradient.addColorStop(0.66, '#bde6e7'); gradient.addColorStop(1, '#d9ebc1');
+            backgroundCtx.fillStyle = gradient;
+            backgroundCtx.fillRect(0, 0, backgroundCanvas.width, backgroundCanvas.height);
+
+            landscapeOffset = (landscapeOffset + landscapeSpeed) % (mountains.length > 0 ? mountains[Math.floor(mountains.length / 2)].width * 0.7 : 1);
+            backgroundCtx.strokeStyle = 'rgba(189, 230, 231, 0.5)';
+            backgroundCtx.lineWidth = 1; backgroundCtx.shadowBlur = 10; backgroundCtx.shadowColor = '#bde6e7';
+            for (let i = 1; i < 15; i++) {
+                const y = (backgroundCanvas.height / 15) * i;
+                backgroundCtx.beginPath(); backgroundCtx.moveTo(0, y); backgroundCtx.lineTo(backgroundCanvas.width, y); backgroundCtx.stroke();
+            }
+            backgroundCtx.strokeStyle = 'rgba(246, 188, 202, 0.8)';
+            backgroundCtx.lineWidth = 2; backgroundCtx.shadowBlur = 15; backgroundCtx.shadowColor = '#f6bcca';
+            for(let i=0; i<mountains.length; i++) {
+                const m = mountains[i]; const currentX = m.x - landscapeOffset;
+                backgroundCtx.beginPath(); backgroundCtx.moveTo(currentX - m.width / 2, m.y);
+                backgroundCtx.lineTo(currentX, m.peakY); backgroundCtx.lineTo(currentX + m.width / 2, m.y); backgroundCtx.stroke();
+            }
+        }
+
+        function drawLogo() {
+            logoCtx.clearRect(0, 0, logoCanvas.width, logoCanvas.height);
+            const logoWidth = 508 * scaleFactor;
+            const logoHeight = 508 * scaleFactor;
+            const logoX = (logoCanvas.width - logoWidth) / 2;
+            const logoY = (logoCanvas.height - logoHeight) / 2;
+            logoCtx.globalAlpha = 0.3;
+            logoCtx.drawImage(logoImg, logoX, logoY, logoWidth, logoHeight);
+            logoCtx.globalAlpha = 1.0;
+        }
+
+        function drawFlames(x, y, dx) {
+            const flameSize = BALL_SIZE * 1.5; const direction = Math.sign(dx); if (direction === 0) return;
+            const flameX = x - (direction * BALL_SIZE * 0.8);
+            gameCtx.save(); gameCtx.shadowBlur = 20 * scaleFactor;
+            gameCtx.fillStyle = 'rgba(255, 0, 0, 0.6)'; gameCtx.shadowColor = 'rgba(255, 0, 0, 0.8)';
+            gameCtx.beginPath(); gameCtx.moveTo(flameX, y);
+            gameCtx.lineTo(flameX - direction * flameSize * 2, y - flameSize);
+            gameCtx.lineTo(flameX - direction * flameSize * 1.5, y);
+            gameCtx.lineTo(flameX - direction * flameSize * 2, y + flameSize);
+            gameCtx.closePath(); gameCtx.fill();
+            gameCtx.fillStyle = 'rgba(255, 165, 0, 0.8)'; gameCtx.shadowColor = 'rgba(255, 165, 0, 1)';
+            gameCtx.beginPath(); gameCtx.moveTo(flameX, y);
+            gameCtx.lineTo(flameX - direction * flameSize * 1.5, y - flameSize / 1.5);
+            gameCtx.lineTo(flameX - direction * flameSize * 1.2, y);
+            gameCtx.lineTo(flameX - direction * flameSize * 1.5, y + flameSize / 1.5);
+            gameCtx.closePath(); gameCtx.fill();
+            gameCtx.fillStyle = 'rgba(255, 255, 0, 0.9)'; gameCtx.shadowColor = 'rgba(255, 255, 100, 1)';
+            gameCtx.beginPath(); gameCtx.moveTo(flameX, y);
+            gameCtx.lineTo(flameX - direction * flameSize, y - flameSize / 2.5);
+            gameCtx.lineTo(flameX - direction * flameSize * 0.8, y);
+            gameCtx.lineTo(flameX - direction * flameSize, y + flameSize / 2.5);
+            gameCtx.closePath(); gameCtx.fill(); gameCtx.restore();
+        }
+
+        function drawPaddle(x, y, w, h, color) {
+            gameCtx.beginPath(); gameCtx.strokeStyle = color; gameCtx.lineWidth = w;
+            gameCtx.lineCap = 'round'; gameCtx.shadowBlur = 15 * scaleFactor; gameCtx.shadowColor = color;
+            gameCtx.moveTo(x + w / 2, y); gameCtx.lineTo(x + w / 2, y + h); gameCtx.stroke();
+            gameCtx.shadowBlur = 0; gameCtx.lineWidth = 1;
+        }
+
+        function drawBall(ball) {
+            if (ball.isSupercharged) { drawFlames(ball.x, ball.y, ball.dx); }
+
+            for (let i = 0; i < ball.trail.length; i++) {
+                const pos = ball.trail[i]; const alpha = (i + 1) / ball.trail.length * 0.5;
+                gameCtx.beginPath(); gameCtx.arc(pos.x, pos.y, BALL_SIZE, 0, Math.PI * 2);
+                gameCtx.fillStyle = `rgba(255, 140, 0, ${alpha})`; gameCtx.fill();
+            }
+
+            gameCtx.beginPath(); gameCtx.arc(ball.x, ball.y, BALL_SIZE, 0, Math.PI * 2);
+            gameCtx.fillStyle = BALL_COLOR; gameCtx.shadowBlur = 15 * scaleFactor; gameCtx.shadowColor = BALL_COLOR;
+            gameCtx.fill(); gameCtx.shadowBlur = 0;
+        }
+        
+        function drawSerpent(segments, color, comment, fontSize) {
+            gameCtx.fillStyle = color;
+            gameCtx.font = `bold ${fontSize}px "Orbitron", sans-serif`;
+            gameCtx.textAlign = 'center';
+            gameCtx.textBaseline = 'middle';
+            gameCtx.shadowBlur = 20 * scaleFactor;
+            gameCtx.shadowColor = color;
+
+            segments.forEach(segment => {
+                gameCtx.fillText(segment.char, segment.x, segment.y);
+            });
+            
+            if (comment && serpentCommentTimer > 0 && segments.length > 0) {
+                gameCtx.font = `bold ${SERPENT_FONT_SIZE * 0.5}px "Orbitron", sans-serif`;
+                gameCtx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                gameCtx.shadowColor = 'rgba(0,0,0,0.5)';
+                gameCtx.shadowBlur = 5;
+                const head = segments[0];
+                gameCtx.fillText(comment, head.x, head.y - fontSize);
+            }
+
+            gameCtx.shadowBlur = 0;
+            gameCtx.textBaseline = 'alphabetic';
+        }
+
+        function drawPowerdownBlocks() {
+            powerdownBlocks.forEach(block => {
+                gameCtx.beginPath(); gameCtx.rect(block.x, block.y, block.w, block.h);
+                gameCtx.fillStyle = BLOCK_COLOR; gameCtx.shadowBlur = 15 * scaleFactor; gameCtx.shadowColor = BLOCK_COLOR;
+                gameCtx.fill(); gameCtx.shadowBlur = 0;
+            });
+        }
+        
+        function drawFlipperBlocks() {
+            flipperBlocks.forEach(block => {
+                const size = block.width * (block.hitTimer > 0 ? 1.15 : 1);
+                const x = block.x - (size - block.width) / 2;
+                const y = block.y - (size - block.height) / 2;
+
+                gameCtx.strokeStyle = block.hitTimer > 0 ? '#FBBC05' : BLOCK_COLOR;
+                gameCtx.lineWidth = 5 * scaleFactor;
+                gameCtx.shadowBlur = block.hitTimer > 0 ? 30 * scaleFactor : 15 * scaleFactor;
+                gameCtx.shadowColor = block.hitTimer > 0 ? '#FBBC05' : BLOCK_COLOR;
+
+                gameCtx.strokeRect(x, y, size, size);
+
+                gameCtx.shadowBlur = 0;
+                gameCtx.lineWidth = 1;
+            });
+        }
+        
+        function drawScore() {
+            gameCtx.fillStyle = SCORE_COLOR; gameCtx.font = `${60 * scaleFactor}px "Orbitron", sans-serif`;
+            gameCtx.textAlign = 'center'; gameCtx.shadowBlur = 10 * scaleFactor; gameCtx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+            gameCtx.fillText(`P1: ${player1.score}`, gameCanvas.width / 4, 70 * scaleFactor);
+            gameCtx.fillText(`P2: ${player2.score}`, gameCanvas.width * 3 / 4, 70 * scaleFactor);
+            gameCtx.shadowBlur = 0;
+        }
+
+        function drawScoreAnimations() {
+            for (const anim of scoreAnimations) {
+                gameCtx.save();
+                gameCtx.fillStyle = anim.color;
+                gameCtx.globalAlpha = anim.alpha;
+                gameCtx.font = `bold ${40 * scaleFactor}px "Orbitron", sans-serif`;
+                gameCtx.textAlign = 'center';
+                gameCtx.shadowColor = '#000';
+                gameCtx.shadowBlur = 5;
+                gameCtx.fillText(anim.text, anim.x, anim.y);
+                gameCtx.restore();
+            }
+        }
+
+        function drawMiniPaddle() {
+            const mp = miniPaddle;
+            gameCtx.strokeStyle = 'rgba(255, 255, 255, 0.5)'; gameCtx.lineWidth = 2; gameCtx.strokeRect(mp.x, mp.y, mp.w, mp.h);
+            drawPaddle(mp.p1.x, mp.p1.y, mp.p1.w, mp.p1.h, PADDLE_1_COLOR);
+            drawPaddle(mp.p2.x, mp.p2.y, mp.p2.w, mp.p2.h, PADDLE_2_COLOR);
+            gameCtx.beginPath(); gameCtx.arc(mp.ball.x, mp.ball.y, mp.ball.r, 0, Math.PI * 2);
+            gameCtx.fillStyle = BALL_COLOR; gameCtx.fill();
+        }
+        
+        // --- Game Logic ---
+        function updateMiniPaddle() {
+            const mp = miniPaddle; let p1Center = mp.p1.y + mp.p1.h / 2; mp.p1.y += (mp.ball.y - p1Center) * 0.1;
+            let p2Center = mp.p2.y + mp.p2.h / 2; mp.p2.y += (mp.ball.y - p2Center) * 0.1;
+            mp.ball.x += mp.ball.dx; mp.ball.y += mp.ball.dy;
+            if (mp.ball.y - mp.ball.r < mp.y || mp.ball.y + mp.ball.r > mp.y + mp.h) { mp.ball.dy *= -1; }
+            if (mp.ball.x - mp.ball.r < mp.x || mp.ball.x + mp.ball.r > mp.x + mp.w) { mp.ball.dx *= -1; }
+             if (mp.ball.dx < 0 && mp.ball.x - mp.ball.r < mp.p1.x + mp.p1.w && mp.ball.y > mp.p1.y && mp.ball.y < mp.p1.y + mp.p1.h) { mp.ball.dx *= -1; }
+             if (mp.ball.dx > 0 && mp.ball.x + mp.ball.r > mp.p2.x && mp.ball.y > mp.p2.y && mp.ball.y < mp.p2.y + mp.p2.h) { mp.ball.dx *= -1; }
+        }
+        
+        function addScoreAnimation(x, y, text, color) {
+            scoreAnimations.push({ x, y, text, color, alpha: 1.0, life: 60 }); // 1 second life
+        }
+
+        function updateScoreAnimations() {
+            for (let i = scoreAnimations.length - 1; i >= 0; i--) {
+                const anim = scoreAnimations[i];
+                anim.y -= 2 * scaleFactor; // Move up
+                anim.life--;
+                anim.alpha = anim.life / 60;
+                if (anim.life <= 0) {
+                    scoreAnimations.splice(i, 1);
+                }
+            }
+        }
+
+        function update() {
+            switch(gameState) {
+                case 'title': updateMiniPaddle(); break;
+                case 'playing': updateMainGame(); break;
+            }
+        }
+        
+        function updateSerpent(segments, history, isMainSerpent) {
+            if (segments.length === 0 || balls.length === 0) return;
+            const head = segments[0]; const ball = balls[0]; let targetX, targetY;
+            
+            if (isMainSerpent) {
+                if (serpentCommentTimer > 0) { serpentCommentTimer--; } else { serpentComment = ""; }
+                const p1isWinning = player1.score > player2.score; const p2isWinning = player2.score > player1.score;
+                targetY = ball.y;
+                if(head.y < gameCanvas.height / 2) { targetY = gameCanvas.height / 2; }
+                else if ((p1isWinning && ball.dx > 0) || (p2isWinning && ball.dx < 0)) { targetY = gameCanvas.height - ball.y; }
+                const winningPlayer = p1isWinning ? 1 : (p2isWinning ? 2 : 0);
+                if (winningPlayer === 1 && ball.dx > 0) { targetX = gameCanvas.width * 0.6; }
+                else if (winningPlayer === 2 && ball.dx < 0) { targetX = gameCanvas.width * 0.4; }
+                else { const wanderRange = gameCanvas.width * 0.15; const wanderCenter = gameCanvas.width / 2; targetX = wanderCenter + Math.sin(gradientOffset * 2) * wanderRange; }
+            } else { // Serpent 2 logic
+                targetY = gameCanvas.height * 0.25;
+                targetX = gameCanvas.width / 2 + Math.sin(gradientOffset * 1.5) * (gameCanvas.width * 0.3);
+            }
+
+            let nextX = head.x; let nextY = head.y;
+            const dx = targetX - head.x; const dy = targetY - head.y;
+            if (Math.abs(dy) > Math.abs(dx)) { if (Math.abs(dy) > SERPENT_SPEED) nextY += SERPENT_SPEED * Math.sign(dy); }
+            else { if (Math.abs(dx) > SERPENT_SPEED) nextX += SERPENT_SPEED * Math.sign(dx); }
+            
+            head.x = nextX; head.y = nextY;
+
+            for (const block of flipperBlocks) {
+                const halfHead = head.w / 2; const halfBlock = block.width / 2;
+                const h_dx = head.x - block.x; const h_dy = head.y - block.y;
+                const combinedHalfWidths = halfHead + halfBlock; const combinedHalfHeights = halfHead + halfBlock;
+                if (Math.abs(h_dx) < combinedHalfWidths && Math.abs(h_dy) < combinedHalfHeights) {
+                    const overlapX = combinedHalfWidths - Math.abs(h_dx); const overlapY = combinedHalfHeights - Math.abs(h_dy);
+                    if (overlapX < overlapY) { if (h_dx > 0) { head.x += overlapX; } else { head.x -= overlapX; } }
+                    else { if (h_dy > 0) { head.y += overlapY; } else { head.y -= overlapY; } }
+                }
+            }
+            history.unshift({ x: head.x, y: head.y });
+            if (history.length > segments.length * 20) { history.pop(); }
+            for (let i = 1; i < segments.length; i++) {
+                const historyIndex = i * 15;
+                if (history.length > historyIndex) { segments[i].x = history[historyIndex].x; segments[i].y = history[historyIndex].y; }
+            }
+        }
+
+        function updateMainGame() {
+            if (player1.isHoldingBall) { balls[0].x = player1.x + PADDLE_WIDTH / 2 + BALL_SIZE; balls[0].y = player1.y + PADDLE_HEIGHT / 2; return; }
+            if (player2.isHoldingBall && balls.length > 0) { balls[0].x = player2.x + PADDLE_WIDTH / 2 - BALL_SIZE; balls[0].y = player2.y + PADDLE_HEIGHT / 2; return; }
+            
+            if(!handTrackingActive) { player1.y += player1.dy; if(gameMode === '2P') { player2.y += player2.dy; } }
+            
+            flipperBlocks.forEach(block => { if (block.hitTimer > 0) { block.hitTimer--; } });
+
+            updateSerpent(serpentSegments, serpentHistory, true);
+            updateSerpent(serpent2Segments, serpent2History, false);
+            updateScoreAnimations();
+            updateParticles();
+
+            if (gameMode === '1P') {
+                const paddleCenter = player2.y + PADDLE_HEIGHT / 2; const targetY = balls.length > 0 ? balls[0].y : gameCanvas.height / 2;
+                const dy = targetY - paddleCenter; player2.y += dy * 0.1;
+            }
+            if (player1.y < 0) player1.y = 0; if (player1.y + PADDLE_HEIGHT > gameCanvas.height) player1.y = gameCanvas.height - PADDLE_HEIGHT;
+            if (player2.y < 0) player2.y = 0; if (player2.y + PADDLE_HEIGHT > gameCanvas.height) player2.y = gameCanvas.height - PADDLE_HEIGHT;
+            let scored = false; let aScoreOccurred = false; let scorer = 0;
+            for (let i = balls.length - 1; i >= 0; i--) {
+                const ball = balls[i]; ball.trail.push({ x: ball.x, y: ball.y }); if (ball.trail.length > 5) ball.trail.shift();
+                
+                if(ball.hasParticleTrail) { createExplosion(ball.x, ball.y, 2, BALL_COLOR, 3); }
+
+                ball.x += ball.dx; ball.y += ball.dy;
+                if (ball.y - BALL_SIZE <= 0 || ball.y + BALL_SIZE >= gameCanvas.height) { ball.dy *= -1; }
+
+                if (ball.dx < 0 && ball.x - BALL_SIZE < player1.x + PADDLE_WIDTH && ball.x + BALL_SIZE > player1.x && ball.y > player1.y && ball.y < player1.y + PADDLE_HEIGHT) {
+                    ball.dx *= -1.05; ball.x = player1.x + PADDLE_WIDTH + BALL_SIZE;
+                    lastPlayerHit = 1; ball.isSupercharged = false; ball.hasParticleTrail = false;
+                    createExplosion(ball.x, ball.y, 10, PADDLE_1_COLOR, 5);
+                    playSound(paddleBounceSound);
+                    if (lastHandX[0] < -0.04) { ball.dx *= 1.5; ball.isSupercharged = true; if (Date.now() - lastCommentTime > 5000) { getSerpentCommentary(`Player 1's super shot!`); lastCommentTime = Date.now(); } }
+                }
+                if (ball.dx > 0 && ball.x + BALL_SIZE > player2.x && ball.x - BALL_SIZE < player2.x + PADDLE_WIDTH && ball.y > player2.y && ball.y < player2.y + PADDLE_HEIGHT) {
+                    ball.dx *= -1.05; ball.x = player2.x - BALL_SIZE;
+                    lastPlayerHit = 2; ball.isSupercharged = false; ball.hasParticleTrail = false;
+                    createExplosion(ball.x, ball.y, 10, PADDLE_2_COLOR, 5);
+                    playSound(paddleBounceSound);
+                    if (gameMode === '2P' && lastHandX[1] > 0.04) { ball.dx *= 1.5; ball.isSupercharged = true; if (Date.now() - lastCommentTime > 5000) { getSerpentCommentary(`Player 2's power hit!`); lastCommentTime = Date.now(); } }
+                }
+
+                for (let j = serpentSegments.length - 1; j >= 0; j--) {
+                    const segment = serpentSegments[j]; const halfSegW = segment.w / 2; const halfSegH = segment.h / 2;
+                    if (ball.x + BALL_SIZE > segment.x - halfSegW && ball.x - BALL_SIZE < segment.x + halfSegW && ball.y + BALL_SIZE > segment.y - halfSegH && ball.y - BALL_SIZE < segment.y + halfSegH) {
+                        serpentSegments.splice(j, 1); if (lastPlayerHit === 1) player1.score++; else if (lastPlayerHit === 2) player2.score++;
+                        addScoreAnimation(ball.x, ball.y, '+1', lastPlayerHit === 1 ? PADDLE_1_COLOR : PADDLE_2_COLOR);
+                        createExplosion(ball.x, ball.y, 5, SERPENT_COLOR, 3); ball.hasParticleTrail = false;
+                        playSound(serpentHitSound);
+                        checkWin(); ball.dx *= -1; ball.dy += (Math.random() - 0.5) * 2;
+                        if (Date.now() - lastCommentTime > 5000) { getSerpentCommentary(`Serpent takes a hit!`); lastCommentTime = Date.now(); }
+                        break; 
+                    }
+                }
+                for (let j = serpent2Segments.length - 1; j >= 0; j--) {
+                    const segment = serpent2Segments[j]; const halfSegW = segment.w / 2; const halfSegH = segment.h / 2;
+                    if (ball.x + BALL_SIZE > segment.x - halfSegW && ball.x - BALL_SIZE < segment.x + halfSegW && ball.y + BALL_SIZE > segment.y - halfSegH && ball.y - BALL_SIZE < segment.y + halfSegH) {
+                        serpent2Segments.splice(j, 1); if (lastPlayerHit === 1) player1.score++; else if (lastPlayerHit === 2) player2.score++;
+                        addScoreAnimation(ball.x, ball.y, '+1', lastPlayerHit === 1 ? PADDLE_1_COLOR : PADDLE_2_COLOR);
+                        createExplosion(ball.x, ball.y, 5, SERPENT_2_COLOR, 3); ball.hasParticleTrail = false;
+                        playSound(serpentHitSound);
+                        checkWin(); ball.dx *= -1; ball.dy += (Math.random() - 0.5) * 2;
+                        if (Date.now() - lastCommentTime > 5000) { getSerpentCommentary(`Other serpent hit!`); lastCommentTime = Date.now(); }
+                        break;
+                    }
+                }
+
+                for (const block of flipperBlocks) {
+                    const halfSize = block.width / 2;
+                    if (ball.x + BALL_SIZE > block.x - halfSize && ball.x - BALL_SIZE < block.x + halfSize && ball.y + BALL_SIZE > block.y - halfSize && ball.y - BALL_SIZE < block.y + halfSize) {
+                        block.hitTimer = 30; ball.hasParticleTrail = false;
+                        createExplosion(ball.x, ball.y, 20, '#FBBC05', 8);
+                        playSound(flipperBoxSound);
+                        const overlapX = (BALL_SIZE + halfSize) - Math.abs(ball.x - block.x);
+                        const overlapY = (BALL_SIZE + halfSize) - Math.abs(ball.y - block.y);
+                        if (overlapX < overlapY) {
+                           ball.dx *= -1;
+                           ball.x += ball.dx > 0 ? overlapX : -overlapX;
+                        } else {
+                           ball.dy *= -1;
+                           ball.y += ball.dy > 0 ? overlapY : -overlapY;
+                        }
+                    }
+                }
+
+                powerdownBlocks.forEach((block, index) => {
+                    if (ball.x + BALL_SIZE > block.x && ball.x - BALL_SIZE < block.x + block.w && ball.y + BALL_SIZE > block.y && ball.y - BALL_SIZE < block.y + block.h) { 
+                        powerdownBlocks.splice(index, 1); ball.dx *= -1; ball.hasParticleTrail = false;
+                        createExplosion(ball.x, ball.y, 15, BLOCK_COLOR, 6);
+                        playSound(flipperBoxSound);
+                    }
+                });
+                if (ball.x < 0) {
+                    player2.score += 2; scored = true; aScoreOccurred = true; scorer = 2;
+                    addScoreAnimation(player1.x + 50, gameCanvas.height / 2, '+2', PADDLE_2_COLOR);
+                    playSound(scoreSound);
+                }
+                else if (ball.x > gameCanvas.width) {
+                    player1.score += 2; scored = true; aScoreOccurred = true; scorer = 1;
+                    addScoreAnimation(player2.x - 50, gameCanvas.height / 2, '+2', PADDLE_1_COLOR);
+                    playSound(scoreSound);
+                }
+            }
+            if (aScoreOccurred && Date.now() - lastCommentTime > 5000) {
+                getSerpentCommentary(`Player ${scorer} scores!`);
+                lastCommentTime = Date.now();
+            }
+            if (scored) { checkWin(); resetAllBalls(); updateBlocks(); }
+            if (serpentSegments.length === 0 && gameState === 'playing') {
+                initSerpent(); if (Date.now() - lastCommentTime > 5000) { getSerpentCommentary(`Serpent regenerates!`); lastCommentTime = Date.now(); }
+            }
+             if (serpent2Segments.length === 0 && gameState === 'playing') {
+                initSerpent2();
+            }
+        }
+        
+        function render() {
+            gameCtx.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
+            switch(gameState) {
+                case 'title': break;
+                case 'menu': case 'rules': case 'countdown': case 'playing': case 'gameOver':
+                    drawBackground();
+                    drawLogo();
+                    drawPaddle(player1.x, player1.y, PADDLE_WIDTH, PADDLE_HEIGHT, PADDLE_1_COLOR);
+                    drawPaddle(player2.x, player2.y, PADDLE_WIDTH, PADDLE_HEIGHT, PADDLE_2_COLOR);
+                    drawPowerdownBlocks();
+                    drawFlipperBlocks();
+                    drawSerpent(serpentSegments, SERPENT_COLOR, serpentComment, SERPENT_FONT_SIZE);
+                    drawSerpent(serpent2Segments, SERPENT_2_COLOR, null, SERPENT_FONT_SIZE * 0.8);
+                    balls.forEach(ball => drawBall(ball));
+                    drawParticles();
+                    drawScoreAnimations();
+                    if (gameState !== 'menu' && gameState !== 'rules') { drawScore(); }
+                    break;
+            }
+        }
+        
+        function gameLoop() {
+            update(); gradientOffset += 0.005; render(); requestAnimationFrame(gameLoop);
+        }
+
+        // --- Game State Management ---
+        function showRules() {
+            menuScreen.style.display = 'none';
+            rulesScreen.style.display = 'flex';
+            gameState = 'rules';
+            currentPanel = 0;
+            updateRulesPanel();
+        }
+
+        function updateRulesPanel() {
+            rulePanels.forEach((panel, index) => {
+                panel.classList.toggle('active', index === currentPanel);
+            });
+            prevBtn.style.visibility = currentPanel === 0 ? 'hidden' : 'visible';
+            if (currentPanel === rulePanels.length - 1) {
+                nextBtn.innerText = 'Start Game';
+            } else {
+                nextBtn.innerText = 'Next';
+            }
+        }
+
+        prevBtn.addEventListener('click', () => {
+            if (currentPanel > 0) {
+                currentPanel--;
+                updateRulesPanel();
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (currentPanel < rulePanels.length - 1) {
+                currentPanel++;
+                updateRulesPanel();
+            } else {
+                startGame(gameMode);
+            }
+        });
+
+        function startGame(mode) {
+            gameMode = mode;
+            menuScreen.style.display = 'none';
+            rulesScreen.style.display = 'none';
+            cursor.style.display = 'none';
+            gameState = 'countdown';
+            stopAllMusic();
+            if (gameMusic.src && gameMusic.src !== window.location.href) {
+                gameMusic.play().catch(e => console.error("Error playing game music:", e));
+            }
+            startCountdown();
+        }
+        
+        function startCountdown() {
+            let count = 3; countdownElement.style.display = 'block';
+            const timer = setInterval(() => {
+                if (count > 0) { countdownElement.innerText = count; count--; }
+                else {
+                    clearInterval(timer); countdownElement.innerText = 'Go!';
+                    setTimeout(() => { countdownElement.style.display = 'none'; gameState = 'playing'; resetAllBalls(); }, 500);
+                }
+            }, 1000);
+        }
+
+        function createBall(x, y, dx, dy, isSupercharged=false) { return { x, y, dx, dy, speed: INITIAL_BALL_SPEED, isSupercharged, trail: [], hasParticleTrail: false }; }
+        
+        function resetAllBalls() {
+            balls = []; lastPlayerHit = 0; let direction = Math.random() > 0.5 ? 1 : -1;
+            const newBall = createBall(gameCanvas.width / 2, gameCanvas.height / 2, INITIAL_BALL_SPEED * direction, INITIAL_BALL_SPEED * (Math.random() > 0.5 ? 1 : -1) * (Math.random() * 0.5 + 0.5));
+            balls.push(newBall);
+            if (player1.score < player2.score) player1.canUseMultiball = true;
+            if (player2.score < player1.score) player2.canUseMultiball = true;
+        }
+
+        function updateBlocks() {
+            powerdownBlocks = []; const scoreDiff = Math.abs(player1.score - player2.score);
+            if (scoreDiff >= 2) {
+                const weakerPlayer = player1.score < player2.score ? 1 : 2;
+                const blockX = weakerPlayer === 1 ? gameCanvas.width * 0.25 : gameCanvas.width * 0.75;
+                for(let i = 0; i < 4; i++) {
+                    powerdownBlocks.push({ x: blockX - (10 * scaleFactor), y: (gameCanvas.height / 5) * (i + 1) - (25 * scaleFactor), w: 20 * scaleFactor, h: 50 * scaleFactor });
+                }
+            }
+        }
+
+        function checkWin() {
+            if (player1.score >= WINNING_SCORE || player2.score >= WINNING_SCORE) {
+                gameState = 'gameOver'; winnerText.innerText = player1.score > player2.score ? 'Player 1 Wins!' : 'Player 2 Wins!';
+                finalScore.innerText = `${player1.score} - ${player2.score}`; gameOverScreen.style.display = 'flex';
+                stopAllMusic();
+                if (victoryMusic.src && victoryMusic.src !== window.location.href) { victoryMusic.play().catch(e => console.error("Error playing victory music:", e)); }
+            }
+        }
+
+        function resetGame() {
+            gameOverScreen.style.display = 'none'; titleScreen.style.display = 'flex'; gameState = 'title';
+            resetGameObjects(); player1.score = 0; player2.score = 0; powerdownBlocks = []; stopAllMusic();
+            if (startScreenMusic.src && startScreenMusic.src !== window.location.href) { startScreenMusic.play().catch(e => console.error("Error playing start screen music:", e)); }
+        }
+        
+        playAgainBtn.addEventListener('click', resetGame);
+        
+        function setupKeyboardControls() {
+            handTrackingActive = false;
+            window.addEventListener('keydown', (e) => {
+                switch(e.key) {
+                    case 'w': player1.dy = -PADDLE_SPEED; break;
+                    case 's': player1.dy = PADDLE_SPEED; break;
+                    case 'ArrowUp': if(gameMode === '2P') player2.dy = -PADDLE_SPEED; break;
+                    case 'ArrowDown': if(gameMode === '2P') player2.dy = PADDLE_SPEED; break;
+                }
+            });
+            window.addEventListener('keyup', (e) => {
+                switch(e.key) {
+                    case 'w': case 's': player1.dy = 0; break;
+                    case 'ArrowUp': case 'ArrowDown': if(gameMode === '2P') player2.dy = 0; break;
+                }
+            });
+        }
+        
+        async function setupHandTracking() {
+            try {
+                const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0/wasm");
+                gestureRecognizer = await GestureRecognizer.createFromOptions(vision, {
+                    baseOptions: { modelAssetPath: `https://storage.googleapis.com/mediapipe-tasks/gesture_recognizer/gesture_recognizer.task` },
+                    runningMode: "VIDEO", numHands: 2, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5,
+                });
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                video.onloadedmetadata = () => { videoReady = true; video.play(); setInterval(detectHands, 30); };
+            } catch (error) {
+                console.error("Error setting up hand tracking:", error);
+                handTrackingActive = false;
+                if (error.name === "NotAllowedError" || error.name === "NotFoundError") {
+                    titleScreen.querySelector('p').innerHTML = "Webcam access denied. <br> Keyboard controls enabled: <br> P1: W/S, P2: Up/Down Arrows";
+                    document.getElementById('panel2').innerHTML += "<p><strong>Keyboard Fallback:</strong> P1 uses W/S keys, P2 uses Up/Down arrow keys.</p>";
+                } else {
+                    titleScreen.querySelector('p').innerHTML = "Webcam error. <br> Keyboard controls enabled.";
+                }
+                setupKeyboardControls();
+            }
+        }
+        
+        function triggerMultiball(playerIndex) {
+            const player = (playerIndex === 0) ? player1 : player2; const opponent = (playerIndex === 0) ? player2 : player1;
+            if (gameState !== 'playing' || !player.canUseMultiball || player.score >= opponent.score) { return; }
+            player.canUseMultiball = false; const direction = (playerIndex === 0) ? 1 : -1;
+            const ball2 = createBall(player.x + (direction * PADDLE_WIDTH), player.y + PADDLE_HEIGHT * 0.25, direction * INITIAL_BALL_SPEED, -INITIAL_BALL_SPEED * 0.5);
+            const ball3 = createBall(player.x + (direction * PADDLE_WIDTH), player.y + PADDLE_HEIGHT * 0.75, direction * INITIAL_BALL_SPEED, INITIAL_BALL_SPEED * 0.5);
+            balls.push(ball2, ball3);
+        }
+
+        function handlePinch(hand, playerIndex) {
+            if(!handTrackingActive) return;
+            const thumbTip = hand.landmarks[4]; const indexTip = hand.landmarks[8];
+            const distance = Math.sqrt(Math.pow(thumbTip.x - indexTip.x, 2) + Math.pow(thumbTip.y - indexTip.y, 2) + Math.pow(thumbTip.z - indexTip.z, 2));
+            const player = (playerIndex === 0) ? player1 : player2;
+            if (distance < PINCH_THRESHOLD) {
+                if (!isPinching[playerIndex] && gameState === 'playing' && !player.isHoldingBall && balls.length === 1) {
+                    const catchZoneX = (playerIndex === 0) ? player.x + PADDLE_WIDTH : player.x;
+                    const isBallInRange = (playerIndex === 0) ? (balls[0].x > catchZoneX && balls[0].x < catchZoneX + BALL_SIZE * 4) : (balls[0].x < catchZoneX && balls[0].x > catchZoneX - BALL_SIZE * 4);
+                    if (isBallInRange && balls[0].y > player.y && balls[0].y < player.y + PADDLE_HEIGHT) {
+                        player.isHoldingBall = true; balls[0].dx = 0; balls[0].dy = 0; balls[0].trail = [];
+                    }
+                }
+                isPinching[playerIndex] = true;
+            } else {
+                if (isPinching[playerIndex] && player.isHoldingBall) {
+                    player.isHoldingBall = false; balls[0].dx = (playerIndex === 0 ? 1 : -1) * INITIAL_BALL_SPEED * 2.0;
+                    balls[0].dy = (Math.random() - 0.5) * INITIAL_BALL_SPEED; balls[0].hasParticleTrail = true;
+                }
+                isPinching[playerIndex] = false;
+            }
+        }
+        //--new version
+        async function detectHands() {
+            if (!videoReady || !gestureRecognizer || !handTrackingActive) return;
+            const results = gestureRecognizer.recognizeForVideo(video, performance.now());
+            let currentGestures = [null, null];
+            if (results.landmarks.length > 0) {
+                const menuControlHand = { landmarks: results.landmarks[0], gestures: results.gestures[0] };
+                if (gameState === 'title' || gameState === 'menu' || gameState === 'gameOver' || gameState === 'rules') {
+                    const fingerTip = menuControlHand.landmarks[8];
+                    cursor.style.left = `${(1 - fingerTip.x) * window.innerWidth}px`; cursor.style.top = `${fingerTip.y * window.innerHeight}px`;
+                    cursor.style.display = 'block';
+                    
+                    handlePinch(menuControlHand, 0); 
+                    const pinchStartedThisFrame = isPinching[0] && !wasPinching[0];
+
+                    if (pinchStartedThisFrame) {
+                        if (!audioUnlocked) {
+                            if (startScreenMusic.src && startScreenMusic.src !== window.location.href) { startScreenMusic.play().catch(e => console.error("Error playing music:", e)); }
+                            audioUnlocked = true;
+                        }
+                        if (gameState === 'title' && handleMenuHover(fingerTip, [startBtn]) === 'start') { titleScreen.style.display = 'none'; menuScreen.style.display = 'flex'; gameState = 'menu'; }
+                        else if (gameState === 'menu') {
+                           const selection = handleMenuHover(fingerTip, [onePlayerBtn, twoPlayerBtn]);
+                           if (selection === '1P') { gameMode = '1P'; showRules();}
+                           if (selection === '2P') { gameMode = '2P'; showRules();}
+                        }
+                        else if (gameState === 'rules') {
+                           const selection = handleMenuHover(fingerTip, [prevBtn, nextBtn]);
+                           if(selection === 'prev') { if (currentPanel > 0) { currentPanel--; updateRulesPanel(); } }
+                           if(selection === 'next') { if (currentPanel < rulePanels.length - 1) { currentPanel++; updateRulesPanel(); } else { startGame(gameMode); } }
+                        }
+                        else if (gameState === 'gameOver' && handleMenuHover(fingerTip, [playAgainBtn]) === 'playAgain') { resetGame(); }
+                    }
+                }
+                if (gameState === 'playing') {
+                    const detectedHands = [];
+                    results.landmarks.forEach((landmarks, i) => { detectedHands.push({ landmarks, gestures: results.gestures[i], x: landmarks[0].x }); });
+                    let p1Hand = null; let p2Hand = null;
+                    if (detectedHands.length > 0) {
+                        detectedHands.sort((a, b) => a.x - b.x);
+                        if (gameMode === '2P' && detectedHands.length > 1) { p2Hand = detectedHands[0]; p1Hand = detectedHands[detectedHands.length - 1]; }
+                        else { p1Hand = detectedHands[detectedHands.length - 1]; }
+                    }
+                    if (p1Hand) {
+                        player1.y = p1Hand.landmarks[9].y * gameCanvas.height - PADDLE_HEIGHT / 2;
+                        if (previousHandX[0] !== null) { lastHandX[0] = p1Hand.landmarks[9].x - previousHandX[0]; }
+                        previousHandX[0] = p1Hand.landmarks[9].x; currentGestures[0] = p1Hand.gestures.length > 0 ? p1Hand.gestures[0].categoryName : null;
+                        handlePinch(p1Hand, 0);
+                    } else { previousHandX[0] = null; lastHandX[0] = 0; }
+                    if (p2Hand) {
+                        player2.y = p2Hand.landmarks[9].y * gameCanvas.height - PADDLE_HEIGHT / 2;
+                        if (previousHandX[1] !== null) { lastHandX[1] = p2Hand.landmarks[9].x - previousHandX[1]; }
+                        previousHandX[1] = p2Hand.landmarks[9].x; currentGestures[1] = p2Hand.gestures.length > 0 ? p2Hand.gestures[0].categoryName : null;
+                        handlePinch(p2Hand, 1);
+                    } else if (gameMode === '2P') { previousHandX[1] = null; lastHandX[1] = 0; }
+                }
+            } else {
+                 if(['title', 'menu', 'gameOver', 'rules'].includes(gameState)) cursor.style.display = 'none';
+                 previousHandX = [null, null];
+            }
+
+            wasPinching[0] = isPinching[0];
+            wasPinching[1] = isPinching[1];
+            
+            for (let i = 0; i < 2; i++) {
+                if (currentGestures[i] === 'Closed_Fist' && lastGesture[i] !== 'Closed_Fist') { triggerMultiball(i); }
+                lastGesture[i] = currentGestures[i];
+            }
+        }
+        //--
+        async function detectHands_old() {
+            if (!videoReady || !gestureRecognizer || !handTrackingActive) return;
+            const results = gestureRecognizer.recognizeForVideo(video, performance.now());
+            let currentGestures = [null, null];
+            if (results.landmarks.length > 0) {
+                const menuControlHand = { landmarks: results.landmarks[0], gestures: results.gestures[0] };
+                if (gameState === 'title' || gameState === 'menu' || gameState === 'gameOver' || gameState === 'rules') {
+                    const fingerTip = menuControlHand.landmarks[8];
+                    cursor.style.left = `${(1 - fingerTip.x) * window.innerWidth}px`; cursor.style.top = `${fingerTip.y * window.innerHeight}px`;
+                    cursor.style.display = 'block';
+                    handlePinch(menuControlHand, 0); 
+                    if (isPinching[0]) {
+                        if (!audioUnlocked) {
+                            if (startScreenMusic.src && startScreenMusic.src !== window.location.href) { startScreenMusic.play().catch(e => console.error("Error playing music:", e)); }
+                            audioUnlocked = true;
+                        }
+                        if (gameState === 'title' && handleMenuHover(fingerTip, [startBtn]) === 'start') { titleScreen.style.display = 'none'; menuScreen.style.display = 'flex'; gameState = 'menu'; }
+                        else if (gameState === 'menu') {
+                           const selection = handleMenuHover(fingerTip, [onePlayerBtn, twoPlayerBtn]);
+                           if (selection === '1P') { gameMode = '1P'; showRules();}
+                           if (selection === '2P') { gameMode = '2P'; showRules();}
+                        }
+                        else if (gameState === 'rules') {
+                           const selection = handleMenuHover(fingerTip, [prevBtn, nextBtn]);
+                           if(selection === 'prev') { if (currentPanel > 0) { currentPanel--; updateRulesPanel(); } }
+                           if(selection === 'next') { if (currentPanel < rulePanels.length - 1) { currentPanel++; updateRulesPanel(); } else { startGame(gameMode); } }
+                        }
+                        else if (gameState === 'gameOver' && handleMenuHover(fingerTip, [playAgainBtn]) === 'playAgain') { resetGame(); }
+                    }
+                }
+                if (gameState === 'playing') {
+                    const detectedHands = [];
+                    results.landmarks.forEach((landmarks, i) => { detectedHands.push({ landmarks, gestures: results.gestures[i], x: landmarks[0].x }); });
+                    let p1Hand = null; let p2Hand = null;
+                    if (detectedHands.length > 0) {
+                        detectedHands.sort((a, b) => a.x - b.x);
+                        if (gameMode === '2P' && detectedHands.length > 1) { p2Hand = detectedHands[0]; p1Hand = detectedHands[detectedHands.length - 1]; }
+                        else { p1Hand = detectedHands[detectedHands.length - 1]; }
+                    }
+                    if (p1Hand) {
+                        player1.y = p1Hand.landmarks[9].y * gameCanvas.height - PADDLE_HEIGHT / 2;
+                        if (previousHandX[0] !== null) { lastHandX[0] = p1Hand.landmarks[9].x - previousHandX[0]; }
+                        previousHandX[0] = p1Hand.landmarks[9].x; currentGestures[0] = p1Hand.gestures.length > 0 ? p1Hand.gestures[0].categoryName : null;
+                        handlePinch(p1Hand, 0);
+                    } else { previousHandX[0] = null; lastHandX[0] = 0; }
+                    if (p2Hand) {
+                        player2.y = p2Hand.landmarks[9].y * gameCanvas.height - PADDLE_HEIGHT / 2;
+                        if (previousHandX[1] !== null) { lastHandX[1] = p2Hand.landmarks[9].x - previousHandX[1]; }
+                        previousHandX[1] = p2Hand.landmarks[9].x; currentGestures[1] = p2Hand.gestures.length > 0 ? p2Hand.gestures[0].categoryName : null;
+                        handlePinch(p2Hand, 1);
+                    } else if (gameMode === '2P') { previousHandX[1] = null; lastHandX[1] = 0; }
+                }
+            } else {
+                 if(['title', 'menu', 'gameOver', 'rules'].includes(gameState)) cursor.style.display = 'none';
+                 previousHandX = [null, null];
+            }
+            for (let i = 0; i < 2; i++) {
+                if (currentGestures[i] === 'Closed_Fist' && lastGesture[i] !== 'Closed_Fist') { triggerMultiball(i); }
+                lastGesture[i] = currentGestures[i];
+            }
+        }
+        
+        function handleMenuHover(fingerTip, buttons) {
+            const cursorX = (1 - fingerTip.x) * window.innerWidth;
+            const cursorY = fingerTip.y * window.innerHeight;
+            let hoveredButton = null;
+            buttons.forEach(btn => {
+                const rect = btn.getBoundingClientRect();
+                 if (cursorX > rect.left && cursorX < rect.right && cursorY > rect.top && cursorY < rect.bottom) {
+                    btn.classList.add('selected');
+                    if(btn.id === 'startBtn') hoveredButton = 'start';
+                    if(btn.id === 'onePlayerBtn') hoveredButton = '1P';
+                    if(btn.id === 'twoPlayerBtn') hoveredButton = '2P';
+                    if(btn.id === 'playAgainBtn') hoveredButton = 'playAgain';
+                    if(btn.id === 'prevBtn') hoveredButton = 'prev';
+                    if(btn.id === 'nextBtn') hoveredButton = 'next';
+                } else {
+                    btn.classList.remove('selected');
+                }
+            });
+            return hoveredButton;
+        }
+        
+        // --- Initialization ---
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = () => { resizeCanvas(); setupHandTracking(); gameLoop(); };
+    </script>
+</body>
+</html>
